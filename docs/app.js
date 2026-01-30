@@ -120,6 +120,75 @@ function scenario(state, multCtr, multConv) {
   };
 }
 
+function drawChart({ revenue, price, grossProfit }) {
+  const canvas = $('chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  // Handle HiDPI
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.clientWidth || canvas.width;
+  const cssH = canvas.clientHeight || canvas.height;
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const w = cssW;
+  const h = cssH;
+
+  ctx.clearRect(0, 0, w, h);
+
+  const padding = 18;
+  const baseY = h - padding;
+  const maxVal = Math.max(revenue, price, Math.max(0, grossProfit), 1);
+  const chartH = h - padding * 2;
+
+  const bars = [
+    { label: 'Revenue', value: revenue, color: 'rgba(52,211,153,.55)' },
+    { label: 'Cost', value: price, color: 'rgba(96,165,250,.55)' },
+    { label: 'Gross profit', value: Math.max(0, grossProfit), color: 'rgba(251,113,133,.55)' }
+  ];
+
+  const barW = (w - padding * 2) / (bars.length * 1.6);
+  const gap = barW * 0.6;
+  let x = padding;
+
+  ctx.font = '12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial';
+
+  for (const b of bars) {
+    const bh = (b.value / maxVal) * chartH;
+    const y = baseY - bh;
+
+    // bar
+    ctx.fillStyle = b.color;
+    ctx.fillRect(x, y, barW, bh);
+
+    // label
+    ctx.fillStyle = 'rgba(226,232,240,.95)';
+    ctx.fillText(b.label, x, baseY + 14);
+
+    // value
+    ctx.fillStyle = 'rgba(148,163,184,.95)';
+    ctx.fillText(fmtMoney(b.value), x, y - 6);
+
+    x += barW + gap;
+  }
+}
+
+function saveStateLocal(state) {
+  try { localStorage.setItem('sponsor-roi-state', JSON.stringify(state)); } catch {}
+}
+
+function loadStateLocal() {
+  try {
+    const raw = localStorage.getItem('sponsor-roi-state');
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 function render(state) {
   const r = compute(state);
 
@@ -157,6 +226,8 @@ function render(state) {
   ].join('\n');
 
   $('pitch').textContent = pitch;
+
+  drawChart({ revenue: r.revenue, price: state.price, grossProfit: r.grossProfit });
 
   // Sensitivity table
   const rows = [
@@ -247,11 +318,16 @@ function wireUp() {
 
   for (const id of ['channel','price','audience','ctr','conv','value','grossMargin','lift','repeat']) {
     $(id).addEventListener('input', () => {
-      render(readStateFromForm());
+      const state = readStateFromForm();
+      render(state);
       setStatus('');
+
+      // Persist locally for convenience (no server).
+      saveStateLocal(state);
+
       // keep URL share state in sync (non-destructive: only update hash)
       const url = new URL(window.location.href);
-      url.hash = `s=${encodeState(readStateFromForm())}`;
+      url.hash = `s=${encodeState(state)}`;
       history.replaceState(null, '', url);
     });
   }
@@ -277,7 +353,9 @@ function wireUp() {
 
   $('btnReset').addEventListener('click', () => {
     writeStateToForm(DEFAULTS);
-    render(readStateFromForm());
+    const state = readStateFromForm();
+    render(state);
+    saveStateLocal(state);
     history.replaceState(null, '', window.location.pathname);
     setStatus('Reset to defaults.');
   });
@@ -301,7 +379,9 @@ function wireUp() {
       const text = await file.text();
       const state = JSON.parse(text);
       writeStateToForm({ ...DEFAULTS, ...state });
-      render(readStateFromForm());
+      const s = readStateFromForm();
+      render(s);
+      saveStateLocal(s);
       setStatus('Imported scenario JSON.');
     } catch {
       setStatus('Import failed: invalid JSON file.');
@@ -313,13 +393,17 @@ function wireUp() {
 
 (function init() {
   const fromHash = loadFromHash();
-  writeStateToForm({ ...DEFAULTS, ...(fromHash || {}) });
-  render(readStateFromForm());
+  const fromLocal = fromHash ? null : loadStateLocal();
+
+  writeStateToForm({ ...DEFAULTS, ...(fromLocal || {}), ...(fromHash || {}) });
+  const state = readStateFromForm();
+  render(state);
+  saveStateLocal(state);
 
   // ensure hash exists for shareability without a click
   if (!fromHash) {
     const url = new URL(window.location.href);
-    url.hash = `s=${encodeState(readStateFromForm())}`;
+    url.hash = `s=${encodeState(state)}`;
     history.replaceState(null, '', url);
   }
 

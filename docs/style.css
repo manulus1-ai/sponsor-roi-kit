@@ -100,6 +100,8 @@ input:focus, select:focus{border-color:rgba(96,165,250,.55); box-shadow:0 0 0 3p
 .bullets li{margin:6px 0;}
 .muted{color:var(--muted);}
 
+.chart{width:100%; height:auto; border:1px solid var(--border); border-radius:14px; background: rgba(2,6,23,.35);}
+
 .tableWrap{overflow:auto; border:1px solid var(--border); border-radius:14px; background: rgba(2,6,23,.35);}
 .table{width:100%; border-collapse:collapse; min-width:520px;}
 .table th,.table td{padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; font-size:13px;}
