@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sponsor ROI Kit — sponsorship ROI + pricing calculator</title>
+  <meta name="description" content="A lightweight, no-login sponsorship ROI + payback calculator for podcasts/newsletters. Share scenarios via link." />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="container">
+    <div class="top">
+      <div>
+        <h1>Sponsor ROI Kit</h1>
+        <p class="sub">A no-login calculator to price sponsorships and show ROI/payback. Share any scenario via a link.</p>
+      </div>
+      <div class="actions">
+        <button id="btnCopyLink" class="btn">Copy share link</button>
+        <button id="btnReset" class="btn btnQuiet" title="Reset to defaults">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container grid">
+    <section class="card" aria-labelledby="inputsTitle">
+      <h2 id="inputsTitle">Inputs</h2>
+      <form id="form" autocomplete="off">
+        <div class="field">
+          <label for="channel">Channel</label>
+          <select id="channel" name="channel">
+            <option value="podcast">Podcast</option>
+            <option value="newsletter">Newsletter</option>
+            <option value="youtube">YouTube</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="price">Sponsor cost ($)</label>
+          <input id="price" name="price" type="number" min="0" step="1" value="1500" />
+          <p class="hint">Total spend for the sponsorship slot/campaign.</p>
+        </div>
+
+        <div class="field">
+          <label for="audience">Estimated impressions</label>
+          <input id="audience" name="audience" type="number" min="0" step="1" value="12000" />
+          <p class="hint">Downloads, opens, or views for the sponsored placement.</p>
+        </div>
+
+        <div class="field">
+          <label for="ctr">Click/response rate (%)</label>
+          <input id="ctr" name="ctr" type="number" min="0" step="0.01" value="0.7" />
+          <p class="hint">Share your realistic CTR/response rate assumption.</p>
+        </div>
+
+        <div class="field">
+          <label for="conv">Landing conversion rate (%)</label>
+          <input id="conv" name="conv" type="number" min="0" step="0.01" value="4" />
+          <p class="hint">% of clickers that become customers/leads that convert.</p>
+        </div>
+
+        <div class="field">
+          <label for="value">Value per conversion ($)</label>
+          <input id="value" name="value" type="number" min="0" step="1" value="120" />
+          <p class="hint">Revenue per customer (or lead value if you track CAC/LTV).</p>
+        </div>
+
+        <div class="field">
+          <label for="grossMargin">Gross margin (%)</label>
+          <input id="grossMargin" name="grossMargin" type="number" min="0" max="100" step="0.1" value="70" />
+          <p class="hint">Used for payback / profit calculations.</p>
+        </div>
+
+        <details class="advanced">
+          <summary>Advanced assumptions</summary>
+          <div class="field">
+            <label for="lift">Brand lift multiplier (×)</label>
+            <input id="lift" name="lift" type="number" min="0" step="0.01" value="1.0" />
+            <p class="hint">Optional: account for halo effects, repeat listens, word-of-mouth.</p>
+          </div>
+          <div class="field">
+            <label for="repeat">Repeat purchases (count)</label>
+            <input id="repeat" name="repeat" type="number" min="0" step="1" value="0" />
+            <p class="hint">Additional purchases per customer within your payback window.</p>
+          </div>
+        </details>
+
+        <div class="row">
+          <button class="btn" type="submit">Recalculate</button>
+          <button class="btn btnQuiet" id="btnExport" type="button">Export JSON</button>
+          <label class="btn btnQuiet fileBtn" for="importFile">Import JSON</label>
+          <input id="importFile" type="file" accept="application/json" hidden />
+        </div>
+
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="outputsTitle">
+      <h2 id="outputsTitle">Results</h2>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpiLabel">Estimated clicks</div>
+          <div class="kpiValue" id="kpiClicks">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpiLabel">Estimated conversions</div>
+          <div class="kpiValue" id="kpiConversions">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpiLabel">Revenue</div>
+          <div class="kpiValue" id="kpiRevenue">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpiLabel">Profit (gross)</div>
+          <div class="kpiValue" id="kpiProfit">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpiLabel">ROI</div>
+          <div class="kpiValue" id="kpiRoi">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpiLabel">Payback conversions</div>
+          <div class="kpiValue" id="kpiPayback">—</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>What to tell a sponsor</h3>
+        <p class="copy" id="pitch">—</p>
+        <div class="row">
+          <button id="btnCopyPitch" class="btn btnQuiet" type="button">Copy pitch blurb</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Sensitivity</h3>
+        <p class="hint">How ROI changes if CTR or conversion are off by ±50%.</p>
+        <div class="tableWrap">
+          <table class="table" aria-label="Sensitivity table">
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>ROI</th>
+                <th>Revenue</th>
+                <th>Conversions</th>
+              </tr>
+            </thead>
+            <tbody id="sensRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <p>Built as a single static page (no generators). Your data stays in your browser.</p>
+      </footer>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
