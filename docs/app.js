@@ -83,7 +83,30 @@ function compute(state) {
   const profitPerConversionGross = state.value * totalPurchasesPerCustomer * (state.grossMargin / 100);
   const paybackConversions = profitPerConversionGross > 0 ? state.price / profitPerConversionGross : Infinity;
 
-  return { clicks, conversions, revenue, grossProfit, roi, paybackConversions };
+  const cpm = state.audience > 0 ? state.price / (state.audience / 1000) : Infinity;
+  const cpa = conversions > 0 ? state.price / conversions : Infinity;
+
+  const breakEvenConversions = profitPerConversionGross > 0 ? state.price / profitPerConversionGross : Infinity;
+  const breakEvenCtr = (state.audience > 0 && conv > 0 && state.lift > 0)
+    ? (breakEvenConversions / (state.audience * conv * state.lift))
+    : Infinity;
+  const breakEvenConv = (state.audience > 0 && ctr > 0 && state.lift > 0)
+    ? (breakEvenConversions / (state.audience * ctr * state.lift))
+    : Infinity;
+
+  return {
+    clicks,
+    conversions,
+    revenue,
+    grossProfit,
+    roi,
+    paybackConversions,
+    cpm,
+    cpa,
+    breakEvenConversions,
+    breakEvenCtr,
+    breakEvenConv
+  };
 }
 
 function scenario(state, multCtr, multConv) {
@@ -113,6 +136,13 @@ function render(state) {
   roiEl.style.color = r.roi >= 0 ? 'var(--good)' : 'var(--bad)';
 
   $('kpiPayback').textContent = Number.isFinite(r.paybackConversions) ? `${fmtNum(Math.ceil(r.paybackConversions))}` : '—';
+
+  $('kpiCpm').textContent = Number.isFinite(r.cpm) ? fmtMoney(r.cpm) : '—';
+  $('kpiCpa').textContent = Number.isFinite(r.cpa) ? fmtMoney(r.cpa) : '—';
+
+  $('breakEvenConv').textContent = Number.isFinite(r.breakEvenConversions) ? fmtNum(Math.ceil(r.breakEvenConversions)) : '—';
+  $('breakEvenCtr').textContent = Number.isFinite(r.breakEvenCtr) ? fmtPct(r.breakEvenCtr) : '—';
+  $('breakEvenLpConv').textContent = Number.isFinite(r.breakEvenConv) ? fmtPct(r.breakEvenConv) : '—';
 
   const channelLabel = ({podcast:'podcast episode', newsletter:'newsletter issue', youtube:'YouTube video'})[state.channel] || 'placement';
 
